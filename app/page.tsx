@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { extractLocationHint } from "@/lib/location-parser";
 import {
   Send,
   Sparkles,
@@ -115,6 +116,7 @@ export default function ShreyasHome() {
     idx: number | "verdict";
   } | null>(null);
   const [activeLang, setActiveLang] = useState<string>("en-IN");
+  const [locationHint, setLocationHint] = useState<string>("");
 
   const [offers, setOffers] = useState<VendorOffer[]>([]);
   const [verdict, setVerdict] = useState<string>("");
@@ -160,6 +162,7 @@ export default function ShreyasHome() {
       audioPlayerRef.current = new Audio();
     }
     const el = audioPlayerRef.current;
+    el.playsInline = true;
     const silentWav =
         "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
     el.src = silentWav;
@@ -178,6 +181,7 @@ export default function ShreyasHome() {
   async function playAudioSrc(src: string, badgeKey: number | "verdict") {
     const el = audioPlayerRef.current ?? new Audio();
     audioPlayerRef.current = el;
+    el.playsInline = true;
     el.src = src;
     el.onended = () => {
       setSpeakingIdx(null);
@@ -231,6 +235,12 @@ export default function ShreyasHome() {
     const isVoiceTurn = Boolean(options?.viaVoice);
     const langToUse = options?.langCode || (isVoiceTurn ? activeLang : "en-IN");
 
+    const parsedLocation = extractLocationHint(text);
+    const nextLocation = parsedLocation?.raw || locationHint || undefined;
+    if (parsedLocation?.raw) {
+      setLocationHint(parsedLocation.raw);
+    }
+
     const updatedMessages: ChatMessage[] = [
       ...messages,
       {
@@ -251,6 +261,7 @@ export default function ShreyasHome() {
         headers: buildAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           languageCode: langToUse,
+          location: nextLocation,
           messages: updatedMessages.map((m) => ({
             role: m.role,
             content: m.content,
@@ -526,13 +537,26 @@ export default function ShreyasHome() {
         <main className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 p-3.5 sm:p-6 max-w-7xl w-full mx-auto">
           <section className="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col min-h-[62dvh] lg:h-[78vh]">
             <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-2">
-            <span className="text-sm font-semibold text-slate-200 flex items-center gap-2 truncate">
-              <Sparkles className="h-4 w-4 text-amber-400 shrink-0" />
-              Chat or Speak
-            </span>
-              <span className="text-[11px] font-mono text-emerald-300 bg-emerald-950/60 border border-emerald-800/60 px-2 py-0.5 rounded shrink-0">
-              {activeLang}
-            </span>
+              <span className="text-sm font-semibold text-slate-200 flex items-center gap-2 truncate">
+                <Sparkles className="h-4 w-4 text-amber-400 shrink-0"/>
+                Chat or Speak
+              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {locationHint && (
+                    <button
+                        type="button"
+                        onClick={() => setLocationHint("")}
+                        title="Clear saved location"
+                        className="text-[11px] font-mono text-amber-300 bg-amber-950/50 border border-amber-800/60 px-2 py-0.5 rounded shrink-0 max-w-[140px] truncate"
+                    >
+                      {locationHint} ×
+                    </button>
+                )}
+                <span
+                    className="text-[11px] font-mono text-emerald-300 bg-emerald-950/60 border border-emerald-800/60 px-2 py-0.5 rounded shrink-0">
+                  {activeLang}
+                </span>
+              </div>
             </div>
 
             <div className="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-3.5">
