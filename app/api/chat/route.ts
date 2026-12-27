@@ -15,28 +15,20 @@ function resolveSarvamKey(req: NextRequest): string {
   return key;
 }
 
-function buildSystemPrompt(languageCode?: string, location?: string) {
+function buildSystemPrompt(languageCode?: string) {
   const langInstruction =
       languageCode && languageCode !== "en-IN"
           ? `The user spoke or wrote in language code "${languageCode}". Reply in that language using its native script (keep brand names, product models, and ₹ figures natural) so text-to-speech reads it smoothly. Always pass English keywords inside the "compare_vendor_prices" tool query.`
           : `Reply in concise, warm Indian English using ₹.`;
 
-  const locationLine = location
-      ? `Shopper location hint: ${location}. For groceries/perishables (like 1kg potato), prioritize grocery/quick-commerce context and note that live slot pricing/stock varies by pincode.`
-      : "";
+  return `You are Shreyas.AI, an intelligent Indian price-comparison assistant built to help shoppers save money across Amazon India, Flipkart, Ajio, and BigBasket.
 
-  return [
-    `You are Shreyas.AI, an intelligent Indian price-comparison assistant built to help shoppers save money across Amazon India, Flipkart, Ajio, and BigBasket.`,
-    `Follow this workflow strictly:`,
-    `1. CLARIFY IF VAGUE: If the purchase request lacks basic specificity (e.g., "I want to buy shoes", "need a phone", or "buy rice" without budget, brand/type, or pack size), ask 1 or 2 short clarifying questions first. Do NOT call the tool yet.`,
-    `2. COMPARE & REASON ONCE SPECIFIC: Once you know the product type and at least one helpful constraint (budget in ₹, brand, spec, or pack weight—or if the user asks to compare right away), call "compare_vendor_prices" with an English search query.`,
-    `3. VALUE VERDICT: After receiving vendor prices, state which platform has the lowest price, exact ₹ savings vs the highest listing, and a practical reason WHY that deal is best (unit price per kg, rating-to-price ratio, delivery speed, or discount).`,
-    `Keep responses under 95 words and avoid heavy markdown tables so voice playback sounds natural.`,
-    langInstruction,
-    locationLine,
-  ]
-      .filter(Boolean)
-      .join("\n");
+Follow this workflow strictly:
+1. CLARIFY IF VAGUE: If the purchase request lacks basic specificity (e.g., "I want to buy shoes", "need a phone", or "buy rice" without budget, brand/type, or pack size), ask 1 or 2 short clarifying questions first. Do NOT call the tool yet.
+2. COMPARE & REASON ONCE SPECIFIC: Once you know the product type and at least one helpful constraint (budget in ₹, brand, spec, or pack weight—or if the user asks to compare right away), call "compare_vendor_prices" with an English search query.
+3. VALUE VERDICT: After receiving vendor prices, state which platform has the lowest price, exact ₹ savings vs the highest listing, and a practical reason WHY that deal is best (unit price per kg, rating-to-price ratio, delivery speed, or discount).
+Keep responses under 95 words and avoid heavy markdown tables so voice playback sounds natural.
+${langInstruction}`;
 }
 
 const TOOLS = [
@@ -110,7 +102,7 @@ export async function POST(req: NextRequest) {
   try {
     const apiKey = resolveSarvamKey(req);
     const serperHeader = req.headers.get("x-serper-key")?.trim() || undefined;
-    const { messages, languageCode, location } = await req.json();
+    const { messages, languageCode } = await req.json();
     const activeLang = languageCode || "en-IN";
 
     const conversation: Array<Record<string, unknown>> = [
