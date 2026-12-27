@@ -162,7 +162,6 @@ export default function ShreyasHome() {
       audioPlayerRef.current = new Audio();
     }
     const el = audioPlayerRef.current;
-    el.playsInline = true;
     const silentWav =
         "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
     el.src = silentWav;
@@ -181,7 +180,6 @@ export default function ShreyasHome() {
   async function playAudioSrc(src: string, badgeKey: number | "verdict") {
     const el = audioPlayerRef.current ?? new Audio();
     audioPlayerRef.current = el;
-    el.playsInline = true;
     el.src = src;
     el.onended = () => {
       setSpeakingIdx(null);
